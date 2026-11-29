@@ -1,14 +1,15 @@
-// L49-fromjson: the builtin fromjson, jq's JSON text parser (nan and NaN accepted, jq's own error messages). Its row
-// is in DESIGN.md "Leaves". The seed's stub: everything it registers throws this leaf's not-implemented JqError; the
-// leaf's pull request replaces it whole.
+// L49-fromjson: the builtin fromjson, jq's JSON text parser. It reads the input string with the parser of
+// ./fromjson/parser.js (the cursor and the token scanners of ./fromjson/scan.js) and yields the one value the
+// text holds, or raises jq's own error for a text that is not one. Its row is in DESIGN.md "Leaves".
 
-import { notImplemented } from '../core/errors.js';
 import { defineBuiltin } from '../core/registry.js';
+import { typeError } from '../core/messages.js';
+import { parseJson } from './fromjson/parser.js';
 
-const LEAF = 'L49-fromjson';
-// A gen-form stub: it raises on its first step, before any argument runs, so no case passes on it vacuously.
-function* stub() {
-  yield notImplemented(LEAF);
+/** fromjson/0: the JSON value the input string holds, or jq's error for a text that is not one. */
+function* fromjson(input) {
+  if (typeof input !== 'string') throw typeError(input, 'only strings can be parsed');
+  yield parseJson(input);
 }
 
-defineBuiltin({ name: 'fromjson', arity: 0, gen: stub });
+defineBuiltin({ name: 'fromjson', arity: 0, gen: fromjson });
