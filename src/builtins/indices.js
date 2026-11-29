@@ -1,14 +1,18 @@
-// L46-indices (claim group G05-indices): the builtin indices(i), code point offsets on strings, positions on arrays.
-// Its row is in DESIGN.md "Leaves". The seed's stub: everything it registers throws this leaf's not-implemented
-// JqError; the leaf's pull request replaces it whole.
+// L46-indices (claim group G05-indices): the builtin indices(i), code point offsets on strings, positions on
+// arrays. Any other input answers as jq's index does: the value at the key, or jq's error. Its row is in
+// DESIGN.md "Leaves".
 
-import { notImplemented } from '../core/errors.js';
 import { defineBuiltin } from '../core/registry.js';
+import { indexValue } from '../eval/access.js';
+import { arrayIndices, stringIndices } from './indices/search.js';
 
-const LEAF = 'L46-indices';
-// A gen-form stub: it raises on its first step, before any argument runs, so no case passes on it vacuously.
-function* stub() {
-  yield notImplemented(LEAF);
+function indices(input, needle) {
+  if (typeof input === 'string') {
+    if (typeof needle !== 'string') return indexValue(input, needle);
+    return stringIndices(input, needle);
+  }
+  if (Array.isArray(input)) return arrayIndices(input, needle);
+  return indexValue(input, needle);
 }
 
-defineBuiltin({ name: 'indices', arity: 1, gen: stub });
+defineBuiltin({ name: 'indices', arity: 1, fn: indices });
