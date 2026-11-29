@@ -35,14 +35,29 @@ test('first and last positions in an array', () => {
 });
 
 test('any other input answers as jq index does', () => {
-  assert.deepEqual(run('index("a")', { a: 1 }), [1]);
-  assert.deepEqual(run('rindex("a")', { a: 1 }), [1]);
+  // On an object input indices answers the VALUE at the key, and index/rindex take the first/last element OF
+  // THAT VALUE (or jq's exact error) — never the value itself (jq 1.8.2, verified): {"a":1} | index("a") errors,
+  // {"a":[3,true,0]} | rindex("a") is 0.
+  assert.deepEqual(run('index("a")', { a: [3, true, 0] }), [3]);
+  assert.deepEqual(run('rindex("a")', { a: [3, true, 0] }), [0]);
+  assert.deepEqual(run('index("a")', { a: [1, 2] }), [1]);
+  assert.deepEqual(run('rindex("a")', { a: [1, 2] }), [2]);
   assert.deepEqual(run('index("b")', { a: 1 }), [null]);
+  assert.deepEqual(run('index("a")', { a: null }), [null]);
+  assert.deepEqual(run('rindex("a")', { a: null }), [null]);
   assert.deepEqual(run('index(1)', null), [null]);
   assert.deepEqual(run('rindex(1)', null), [null]);
   // index([]) on null raises 'Cannot index null with array ([])'; the filter needs L08-collections, so the
   // differential harness covers that case against jq instead of this file.
   assert.deepEqual(run('index(.[0])', [[], 1, 2]), [null]);
+  fails('index("a")', { a: 1 }, 'Cannot index number with number (0)');
+  fails('rindex("a")', { a: 1 }, 'Cannot index number with object ({"start":-1,"end":null})');
+  fails('index("a")', { a: 'xy' }, 'Cannot index string with number (0)');
+  fails('rindex("a")', { a: 'xy' }, 'Cannot index string with number (0)');
+  fails('index("a")', { a: true }, 'Cannot index boolean with number (0)');
+  fails('rindex("a")', { a: true }, 'Cannot index boolean with object ({"start":-1,"end":null})');
+  fails('index("a")', { a: { b: 1 } }, 'Cannot index object with number (0)');
+  fails('rindex("a")', { a: { b: 1 } }, 'Cannot index object with object ({"start":-1,"end":null})');
   fails('index(1)', { a: 1 }, 'Cannot index object with number (1)');
   fails('rindex(1)', 'abc', 'Cannot index string with number (1)');
 });
