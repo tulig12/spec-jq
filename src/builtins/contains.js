@@ -1,14 +1,18 @@
-// L44-contains (claim group G04-contains): the builtin contains(b), substring on strings and recursive on arrays and
-// objects. Its row is in DESIGN.md "Leaves". The seed's stub: everything it registers throws this leaf's
-// not-implemented JqError; the leaf's pull request replaces it whole.
+// L44-contains (claim group G04-contains): the builtin contains(b), substring on strings and recursive on
+// arrays and objects. Its row is in DESIGN.md "Leaves". The check itself lives in contains/check.js, shared
+// with inside (L45), which is contains turned round.
 
-import { notImplemented } from '../core/errors.js';
+import { typeError2 } from '../core/messages.js';
 import { defineBuiltin } from '../core/registry.js';
+import { checkContains, isMismatchPair } from './contains/check.js';
 
-const LEAF = 'L44-contains';
-// A gen-form stub: it raises on its first step, before any argument runs, so no case passes on it vacuously.
-function* stub() {
-  yield notImplemented(LEAF);
+/**
+ * Whether the input contains `needle`. A kind mismatch at the outermost call raises jq's error,
+ * "<type> (<input>) and <type> (<needle>) cannot have their containment checked".
+ */
+function contains(input, needle) {
+  if (isMismatchPair(input, needle)) throw typeError2(input, needle, 'cannot have their containment checked');
+  return checkContains(input, needle);
 }
 
-defineBuiltin({ name: 'contains', arity: 1, gen: stub });
+defineBuiltin({ name: 'contains', arity: 1, fn: contains });
